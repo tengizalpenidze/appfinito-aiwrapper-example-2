@@ -56,7 +56,11 @@ export default function App() {
       // Fetch Notion content
       let notionContent: string;
       
-      if (notionUrl.includes("demo") || notionUrl === "demo") {
+      if (notionUrl.startsWith("document:")) {
+        // Content from document scan
+        notionContent = notionUrl.replace("document:", "");
+        toast.success("Document processed successfully");
+      } else if (notionUrl.includes("demo") || notionUrl === "demo") {
         // Use demo content
         toast.info("Using demo content");
         notionContent = DEMO_NOTION_CONTENT;

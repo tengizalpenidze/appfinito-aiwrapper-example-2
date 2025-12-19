@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link2, ChevronDown, Key, Eye, EyeOff } from "lucide-react";
+import { Link2, ChevronDown, Key, Eye, EyeOff, Camera } from "lucide-react";
+import { DocumentUpload } from "./document-upload";
 
 interface InputSectionProps {
   onGenerate: (
@@ -19,11 +20,17 @@ export function InputSection({ onGenerate, apiKey, onApiKeyChange }: InputSectio
   const [keyword, setKeyword] = useState("");
   const [showApiKey, setShowApiKey] = useState(false);
   const [showApiKeyInput, setShowApiKeyInput] = useState(false);
+  const [inputMode, setInputMode] = useState<"notion" | "document">("notion");
+  const [showDocumentUpload, setShowDocumentUpload] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (notionUrl.trim()) {
-      onGenerate(notionUrl, tone, length, keyword);
+    if (notionUrl.trim() || inputMode === "document") {
+      // For document mode, the generation is triggered by handleDocumentProcessed
+      // For notion mode, generate normally
+      if (inputMode === "notion") {
+        onGenerate(notionUrl, tone, length, keyword);
+      }
     }
   };
 
@@ -54,10 +61,122 @@ export function InputSection({ onGenerate, apiKey, onApiKeyChange }: InputSectio
     }
   };
 
+  const handleDocumentProcessed = (text: string) => {
+    // Use the extracted text as if it came from a Notion page
+    // We'll pass it as a special "document:" prefix
+    onGenerate(`document:${text}`, tone, length, keyword);
+    setShowDocumentUpload(false);
+  };
+
   return (
     <div className="max-w-3xl mx-auto">
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* API Key Section */}
+      {/* Input Mode Toggle */}
+      <div className="mb-6 flex gap-2 bg-white rounded-xl p-1 border border-gray-200 shadow-sm">
+        <button
+          type="button"
+          onClick={() => {
+            setInputMode("notion");
+            setShowDocumentUpload(false);
+          }}
+          className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-colors cursor-pointer ${
+            inputMode === "notion"
+              ? "bg-teal-600 text-white"
+              : "text-gray-600 hover:bg-gray-100"
+          }`}
+        >
+          <Link2 className="w-4 h-4" />
+          <span>Notion URL</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setInputMode("document");
+            setShowDocumentUpload(true);
+          }}
+          className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-colors cursor-pointer ${
+            inputMode === "document"
+              ? "bg-teal-600 text-white"
+              : "text-gray-600 hover:bg-gray-100"
+          }`}
+        >
+          <Camera className="w-4 h-4" />
+          <span>Document Photo</span>
+        </button>
+      </div>
+
+      {showDocumentUpload && inputMode === "document" ? (
+        <div className="space-y-6">
+          <DocumentUpload
+            onDocumentProcessed={handleDocumentProcessed}
+            onClose={() => setShowDocumentUpload(false)}
+          />
+          {/* Options Grid - shown for document mode too */}
+          <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
+            <h3 className="text-lg font-semibold mb-4">Blog Post Options</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Tone Selector */}
+              <div>
+                <label htmlFor="tone-doc" className="block mb-2 text-sm text-gray-700">
+                  Tone
+                </label>
+                <div className="relative">
+                  <select
+                    id="tone-doc"
+                    value={tone}
+                    onChange={(e) => setTone(e.target.value)}
+                    className="w-full appearance-none px-4 py-3 pr-10 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-teal-500 transition-colors bg-white cursor-pointer"
+                  >
+                    <option value="professional">Professional</option>
+                    <option value="casual">Casual</option>
+                    <option value="friendly">Friendly</option>
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Length Selector */}
+              <div>
+                <label htmlFor="length-doc" className="block mb-2 text-sm text-gray-700">
+                  Length
+                </label>
+                <div className="relative">
+                  <select
+                    id="length-doc"
+                    value={length}
+                    onChange={(e) => setLength(e.target.value)}
+                    className="w-full appearance-none px-4 py-3 pr-10 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-teal-500 transition-colors bg-white cursor-pointer"
+                  >
+                    <option value="short">Short (~650 words)</option>
+                    <option value="medium">Medium (~1000 words)</option>
+                    <option value="long">Long (~1500 words)</option>
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Target Keyword */}
+              <div>
+                <label
+                  htmlFor="keyword-doc"
+                  className="block mb-2 text-sm text-gray-700"
+                >
+                  Target Keyword
+                </label>
+                <input
+                  id="keyword-doc"
+                  type="text"
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder="e.g., SEO tips"
+                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-teal-500 transition-colors"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* API Key Section */}
         {(!apiKey && !import.meta.env.VITE_OPENAI_API_KEY) && (
           <div className="bg-amber-50 border-2 border-amber-200 rounded-xl p-4 mb-6">
             <div className="flex items-start gap-3">
@@ -118,7 +237,7 @@ export function InputSection({ onGenerate, apiKey, onApiKeyChange }: InputSectio
                 onChange={(e) => setNotionUrl(e.target.value)}
                 placeholder="https://notion.so/your-page-link or paste 'demo' for demo content"
                 className="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-teal-500 transition-colors"
-                required
+                required={inputMode === "notion"}
               />
             </div>
             <p className="mt-2 text-sm text-gray-500">
@@ -247,6 +366,7 @@ export function InputSection({ onGenerate, apiKey, onApiKeyChange }: InputSectio
           </p>
         </div>
       </div>
+      )}
     </div>
   );
 }
